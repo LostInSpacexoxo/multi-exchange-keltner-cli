@@ -43,8 +43,8 @@ export function broker(venue: Venue): Broker {
     return value;
   }
   const wallet = venue === "hyperliquid";
-  const apiKey = env(wallet ? "ACCOUNT_ADDRESS" : "API_KEY"),
-    apiSecret = env(wallet ? "PRIVATE_KEY" : "API_SECRET");
+  const apiKey = wallet ? env("ACCOUNT_ADDRESS") : env("API_KEY"),
+    apiSecret = wallet ? env("PRIVATE_KEY") : env("API_SECRET");
   const auth = { apiKey, apiSecret };
   const htxId = venue === "htx" ? env("ACCOUNT_ID") : "";
   const account = createHash("sha256")
