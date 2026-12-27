@@ -125,3 +125,11 @@ test("an ambiguous cancellation only releases a verified terminal order", async 
   assert.equal((await cancel(id)).status, "closed");
   await assert.rejects(cancel(id), /owned/);
 });
+test("missing credentials leave the preview unused", async (t) => {
+  const data = setup(t);
+  const { id } = await preview();
+  delete process.env.BINANCE_API_KEY;
+  await assert.rejects(place(id), /Missing BINANCE_API_KEY/);
+  assert.equal((await placeOrder(id)).status, "preview");
+  assert.equal(data.signed, 0);
+});

@@ -1,10 +1,17 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { candles, HOUR, scan, venues, type Venue } from "../src/markets.js";
+import {
+  candles,
+  HOUR,
+  markets,
+  scan,
+  venues,
+  type Venue,
+} from "../src/markets.js";
 import { intercept, metadata } from "./transport.js";
 
 const end = 480000 * HOUR;
-export function fixture(venue: Venue) {
+function fixture(venue: Venue) {
   const rows = Array.from({ length: 101 }, (_, i) => {
     const t = end - i * HOUR,
       s = t / 1000,
@@ -66,9 +73,14 @@ export function fixture(venue: Venue) {
 }
 for (const venue of venues)
   test(venue + " keyless closed candles", async () => {
-    let url = "";
+    let request = "";
     intercept((req) => {
-      url = req.url ?? "";
+      assert.doesNotMatch(
+        Object.keys(req.headers).join(","),
+        /authorization|signature|api[-_]?key|access-key/i,
+      );
+      request = [req.url, JSON.stringify(req.params), req.data].join(" ");
+      assert.doesNotMatch(request, /signature|accesskeyid/i);
       return (
         (venue === "hyperliquid"
           ? metadata(JSON.parse(req.data).type)
@@ -76,7 +88,8 @@ for (const venue of venues)
       );
     });
     const bars = await candles(venue, end + 300);
-    assert.ok(url);
+    assert.match(request, /candle|kline|OHLC/i);
+    assert.ok(request.includes(markets[venue]));
     assert.equal(bars.length, 100);
     assert.deepEqual(bars.at(-1), {
       time: end - HOUR,
@@ -95,4 +108,16 @@ test("isolates failures, rejects incomplete history and deduplicates venues", as
     [true, false],
   );
   await assert.rejects(candles("binance", end + 2 * HOUR), /stale/);
+});
+test("venue flags override elapsed wall time and malformed OHLC fails closed", async () => {
+  const gate = fixture("gateio");
+  assert.ok(Array.isArray(gate));
+  const latest = gate[1];
+  assert.ok(Array.isArray(latest));
+  latest[7] = "false";
+  intercept(() => gate);
+  await assert.rejects(candles("gateio", end), /Incomplete/);
+  latest[7] = "true";
+  latest[3] = "5";
+  await assert.rejects(candles("gateio", end), /Invalid/);
 });
