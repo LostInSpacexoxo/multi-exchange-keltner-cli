@@ -110,3 +110,18 @@ test("cancel does not reset rolling caps, which expire at their boundaries", asy
   t.mock.timers.tick(22 * HOUR);
   await preview();
 });
+test("an ambiguous cancellation only releases a verified terminal order", async (t) => {
+  setup(t);
+  const { id } = await preview();
+  await place(id);
+  let orderId = 2;
+  intercept((req) => {
+    if (req.method === "delete") throw new Error("already filled");
+    return { orderId, status: "FILLED" };
+  });
+  await assert.rejects(cancel(id), /unconfirmed/);
+  assert.equal((await cancelOwned(id)).status, "open");
+  orderId = 1;
+  assert.equal((await cancel(id)).status, "closed");
+  await assert.rejects(cancel(id), /owned/);
+});

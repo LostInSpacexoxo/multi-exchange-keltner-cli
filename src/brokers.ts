@@ -21,7 +21,9 @@ export interface Limit {
 interface Broker {
   account: string;
   submit: (order: Limit) => Promise<{ id: string; filled: boolean }>;
+  /** True only if cancellation itself confirms a terminal state. */
   cancel: (id: string) => Promise<boolean>;
+  isClosed: (id: string) => Promise<boolean>;
 }
 function check(success: unknown): asserts success {
   if (!success) throw new Error("Unconfirmed SDK response");
@@ -66,6 +68,16 @@ export function broker(venue: Venue): Broker {
           });
           return accepted(r.id, r.status === "closed");
         },
+        async isClosed(id) {
+          const r = await client.getSpotOrder({
+            order_id: id,
+            currency_pair: symbol,
+            account: "spot",
+          });
+          return (
+            r.id === id && ["closed", "cancelled"].includes(r.status ?? "")
+          );
+        },
         async cancel(id) {
           const r = await client.cancelSpotOrder({
             currency_pair: symbol,
@@ -96,6 +108,15 @@ export function broker(venue: Venue): Broker {
           check(r.code === "200000");
           return accepted(r.data.orderId);
         },
+        async isClosed(id) {
+          const r = await client.getHFOrderDetailsByOrderId({
+            orderId: id,
+            symbol,
+          });
+          return (
+            r.code === "200000" && r.data.id === id && r.data.active === false
+          );
+        },
         async cancel(orderId) {
           const r = await client.cancelHFOrderSync({ symbol, orderId });
           check(r.code === "200000" && r.data.orderId === orderId);
@@ -121,6 +142,9 @@ export function broker(venue: Venue): Broker {
         async cancel(id) {
           const [r] = (await client.cancelOrders({ order_ids: [id] })).results;
           check(r?.success && r.order_id === id);
+          return false;
+        },
+        async isClosed(id) {
           const { order } = await client.getOrder({ order_id: id });
           return (
             order.order_id === id &&
@@ -156,6 +180,14 @@ export function broker(venue: Venue): Broker {
             ? accepted(status.filled.oid, true)
             : accepted(status.resting.oid);
         },
+        async isClosed(id) {
+          const r = await client.getOrderStatus({ oid: id });
+          return (
+            r.status === "order" &&
+            String(r.order.order.oid) === id &&
+            ["filled", "canceled"].includes(r.order.status)
+          );
+        },
         async cancel(id) {
           const r = await client.cancelOrders({
             cancels: [{ a: symbol, o: Number(id) }],
@@ -179,6 +211,15 @@ export function broker(venue: Venue): Broker {
           });
           check(!r.error.length);
           return accepted(r.result.txid[0]);
+        },
+        async isClosed(id) {
+          const r = await client.getOrders({ txid: id });
+          return (
+            !r.error.length &&
+            ["closed", "canceled", "expired"].includes(
+              r.result[id]?.status ?? "",
+            )
+          );
         },
         async cancel(txid) {
           const r = await client.cancelOrder({ txid });
@@ -205,6 +246,9 @@ export function broker(venue: Venue): Broker {
         async cancel(orderId) {
           const r = await client.cancelOrderById({ orderId });
           check(r.status === "ok" && r.data === orderId);
+          return false;
+        },
+        async isClosed(orderId) {
           const { data } = await client.getOrder({ orderId });
           return (
             String(data.id) === orderId &&
@@ -231,6 +275,19 @@ export function broker(venue: Venue): Broker {
             newOrderRespType: "RESULT",
           });
           return accepted(r.orderId, r.status === "FILLED");
+        },
+        async isClosed(id) {
+          const r = await client.getOrder({ symbol, orderId: id });
+          return (
+            String(r.orderId) === id &&
+            [
+              "FILLED",
+              "CANCELED",
+              "EXPIRED",
+              "REJECTED",
+              "EXPIRED_IN_MATCH",
+            ].includes(r.status)
+          );
         },
         async cancel(orderId) {
           const r = await client.cancelOrder({ symbol, orderId });
@@ -262,6 +319,9 @@ export function broker(venue: Venue): Broker {
             orderId,
           });
           check(r.retCode === 0 && r.result.orderId === orderId);
+          return false;
+        },
+        async isClosed(orderId) {
           const history = await client.getHistoricOrders({
             category: "spot",
             symbol,
@@ -300,7 +360,13 @@ export function broker(venue: Venue): Broker {
           const query = { instId: symbol, ordId };
           const [r] = await client.cancelOrder(query);
           check(r?.sCode === "0" && r.ordId === ordId);
-          const [order] = await client.getOrderDetails(query);
+          return false;
+        },
+        async isClosed(ordId) {
+          const [order] = await client.getOrderDetails({
+            instId: symbol,
+            ordId,
+          });
           return (
             order?.ordId === ordId &&
             ["canceled", "filled"].includes(order.state)
@@ -330,6 +396,9 @@ export function broker(venue: Venue): Broker {
         async cancel(orderId) {
           const r = await client.spotCancelOrder({ symbol, orderId });
           check(r.code === "00000" && r.data.orderId === orderId);
+          return false;
+        },
+        async isClosed(orderId) {
           const orders = await client.getSpotOrder({ orderId });
           return (
             orders.code === "00000" &&

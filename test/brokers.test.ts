@@ -167,5 +167,6 @@ for (const venue of venues)
         break;
     }
     cancel = true;
-    assert.equal(await client.cancel(r.id), true);
+    const confirmed = await client.cancel(r.id);
+    assert.ok(confirmed || (await client.isClosed(r.id)));
   });

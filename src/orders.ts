@@ -235,7 +235,10 @@ export async function cancelOwned(
   if (client.account !== row.account)
     throw new Error("Different account from journal");
   try {
-    if (!(await client.cancel(plan.orderId))) throw new Error();
+    // An acknowledgement may only mean queued. A rejected cancellation can also
+    // mean the order already filled. In either case verify the same order ID.
+    const closed = await client.cancel(plan.orderId).catch(() => false);
+    if (!closed && !(await client.isClosed(plan.orderId))) throw new Error();
   } catch {
     throw new Error("Cancellation unconfirmed. Order still counted as open.");
   }

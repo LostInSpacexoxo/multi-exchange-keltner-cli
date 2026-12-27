@@ -58,7 +58,7 @@ Replace angle-bracket placeholders with the local plan UUID. The last command pr
 
 The SQLite journal at `~/.multi-exchange-keltner-cli/orders.sqlite` reserves each submission under a write lock. Limits across all venues sharing the journal are **$100 per order, $250 per rolling hour, $500 per rolling 24 hours and three open or reserved orders**. These limits apply to price times size, excluding fees, treating one USDT as one USD. They cannot cover other applications, other journals, existing positions or currency movements.
 
-Cancelled and filled orders still count toward rolling totals. A crash, rejection or ambiguous response can leave a reservation. Unconfirmed cancellations and fills after submission can keep an open slot occupied. There is no background reconciliation. Stop and check the account and journal before any retry. Protect and retain the journal, which is the authority for ownership and caps.
+Cancelled and filled orders still count toward rolling totals. A crash, rejection or ambiguous response can leave a reservation. When a live cancellation fails or is only acknowledged, the CLI checks the same order for a terminal state, including a late fill. An unconfirmed result keeps the slot occupied. There is no background reconciliation. Stop and check the account and journal before any retry. Protect and retain the journal, which is the authority for ownership and caps.
 
 ### Credentials
 
