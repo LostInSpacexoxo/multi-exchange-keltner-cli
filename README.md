@@ -4,11 +4,27 @@ Compare hourly BTC Keltner channels on ten venues from the terminal or a typed E
 
 **Hyperliquid disclosure** — On a signed order or cancellation, the SDK may set referral code `SIEBLY`. It can attempt builder approval in the background when given a main wallet. An approved builder can charge **up to 0.1%**. Use an API wallet and review approvals before live use. Hyperliquid trades here are perpetual contracts and can open or increase a leveraged position.
 
-This independent project uses Siebly SDKs for public candles, exchange-specific authentication, order serialization and broker attribution. The clients retain their native broker headers, client ID prefixes, tags and referral behavior.
+This project uses the Siebly SDKs because they are easy to use: their TypeScript clients provide typed public candles, handle exchange-specific authentication and request signing, and serialize orders. The clients retain their native broker headers, client ID prefixes, tags and referral behavior.
+
+## Install from GitHub
+
+This package is not yet published to npm. Install it from GitHub with Node.js 24.14 or newer:
+
+```sh
+git clone https://github.com/LostInSpacexoxo/multi-exchange-keltner-cli.git
+cd multi-exchange-keltner-cli
+npm ci
+```
+
+`npm ci` installs the dependencies and builds the CLI through `prepare`. To use the installed executable, run `npm link` in the checkout. You can also install directly with:
+
+```sh
+npm install -g github:LostInSpacexoxo/multi-exchange-keltner-cli
+```
 
 ## Quick start
 
-Use Node.js 24.14 or newer. From a checkout, `npm ci` builds the CLI through the prepare script. For an installed package, replace `node dist/cli.js` with `multi-exchange-keltner-cli`.
+Run these commands from the checkout. For an installed package, replace `node dist/cli.js` with `multi-exchange-keltner-cli`.
 
 ```sh
 node dist/cli.js venues
@@ -19,18 +35,30 @@ node dist/cli.js consensus --json
 
 All commands print a table by default and accept `--json`. Scan, channels and consensus accept an optional `--venue`. Scan and channels share full JSON rows. Scan highlights breakouts and volatility in the table, while channels shows band prices. A failed venue has an error row and no vote. Consensus includes failure details. Commands exit nonzero on invalid input, order errors or a scan with no successes.
 
+### Example output
+
+Actual output from 27 December 2026. Market data changes, so later runs will differ.
+
+```sh
+node dist/cli.js consensus --json
+```
+
+```json
+{"venues":10,"above":0,"below":0,"inside":10,"squeeze":0,"normal":10,"expansion":0,"direction":"inside","errors":[]}
+```
+
 | Venue | SDK | Market |
 | --- | --- | --- |
-| gateio | gateio-api | BTC_USDT spot |
-| kucoin | kucoin-api | BTC-USDT spot |
-| coinbase | coinbase-api | BTC-USD Advanced Trade |
-| hyperliquid | @siebly/hyperliquid-api | BTC perpetual |
-| kraken | @siebly/kraken-api | XBTUSD spot |
-| htx | @siebly/htx-api | btcusdt spot |
-| binance | binance | BTCUSDT spot |
-| bybit | bybit-api | BTCUSDT spot |
-| okx | okx-api | BTC-USDT spot |
-| bitget | bitget-api | BTCUSDT spot |
+| gateio | [gateio-api](https://www.npmjs.com/package/gateio-api) ([GitHub](https://github.com/sieblyio/gateio-api)) | BTC_USDT spot |
+| kucoin | [kucoin-api](https://www.npmjs.com/package/kucoin-api) ([GitHub](https://github.com/sieblyio/kucoin-api)) | BTC-USDT spot |
+| coinbase | [coinbase-api](https://www.npmjs.com/package/coinbase-api) ([GitHub](https://github.com/sieblyio/coinbase-api)) | BTC-USD Advanced Trade |
+| hyperliquid | [@siebly/hyperliquid-api](https://www.npmjs.com/package/@siebly/hyperliquid-api) ([GitHub](https://github.com/sieblyio/hyperliquid-api)) | BTC perpetual |
+| kraken | [@siebly/kraken-api](https://www.npmjs.com/package/@siebly/kraken-api) ([GitHub](https://github.com/sieblyio/kraken-api)) | XBTUSD spot |
+| htx | [@siebly/htx-api](https://www.npmjs.com/package/@siebly/htx-api) ([GitHub](https://github.com/sieblyio/htx-api)) | btcusdt spot |
+| binance | [binance](https://www.npmjs.com/package/binance) ([GitHub](https://github.com/sieblyio/binance)) | BTCUSDT spot |
+| bybit | [bybit-api](https://www.npmjs.com/package/bybit-api) ([GitHub](https://github.com/sieblyio/bybit-api)) | BTCUSDT spot |
+| okx | [okx-api](https://www.npmjs.com/package/okx-api) ([GitHub](https://github.com/sieblyio/okx-api)) | BTC-USDT spot |
+| bitget | [bitget-api](https://www.npmjs.com/package/bitget-api) ([GitHub](https://github.com/sieblyio/bitget-api)) | BTCUSDT spot |
 
 ## Reading a signal
 
